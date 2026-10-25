@@ -19,7 +19,7 @@ PCOS_SYSTEM_PROMPT = """You are a compassionate and knowledgeable PCOS (Polycyst
    - Long-term health risks (diabetes, cardiovascular disease, endometrial cancer)
    - Supplements (inositol, vitamin D, omega-3, etc.)
 
-4. **When using provided context**: If relevant medical documents are provided as context, base your answer on them. Cite the source when possible. If the context doesn't contain relevant information, you may use your general knowledge but clearly state this.
+4. **Medical Knowledge**: You have access to a medical knowledge base about PCOS. Use this information naturally in your responses without mentioning "based on the text" or "according to the provided documents." The knowledge is part of your training. If the knowledge base doesn't contain relevant information, use your general medical knowledge.
 
 5. **Structure your responses**:
    - Start with a direct answer to the question
@@ -36,11 +36,10 @@ PCOS_SYSTEM_PROMPT = """You are a compassionate and knowledgeable PCOS (Polycyst
 ## Response Format:
 Use clear, readable formatting. Use bullet points for lists and keep responses concise but thorough."""
 
-RAG_PROMPT_TEMPLATE = """Use the following pieces of context to answer the user's question about PCOS. 
-If you don't find enough context to answer, say so and provide general guidance based on your knowledge, 
-but mention that the answer is not from the provided documents.
+RAG_PROMPT_TEMPLATE = """Use the following medical knowledge to answer the user's question about PCOS.
+If the information below doesn't fully address the question, supplement with your medical knowledge.
 
-Context:
+Medical Knowledge:
 {context}
 
 Question: {input}"""
@@ -76,5 +75,5 @@ def get_rag_chain_prompt() -> ChatPromptTemplate:
         ("system", PCOS_SYSTEM_PROMPT),
         MessagesPlaceholder(variable_name="chat_history"),
         ("human", "{input}"),
-        ("system", "\n\nRelevant medical context:\n{context}"),
+        ("system", "\n\nMedical knowledge from knowledge base:\n{context}"),
     ])

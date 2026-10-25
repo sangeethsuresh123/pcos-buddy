@@ -30,7 +30,7 @@ def test_rag_chain_prompt_injects_context():
     )
 
     assert "PCOS context here" in messages[-1].content
-    assert "Relevant medical context" in messages[-1].content
+    assert "Medical knowledge from knowledge base" in messages[-1].content
 
 
 def test_rag_prompt_renders_context_and_question():
@@ -38,6 +38,7 @@ def test_rag_prompt_renders_context_and_question():
 
     assert "ctx" in rendered
     assert "Question: q" in rendered
+    assert "Medical Knowledge:" in rendered
 
 
 def test_condense_prompt_renders_history_and_input():
