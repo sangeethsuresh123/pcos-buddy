@@ -22,7 +22,7 @@ echo ""
 echo "=== Test ML prediction with symptom enrichment (should use symptom data) ==="
 curl -s -X POST http://localhost:8000/api/ml/predict \
   -b $COOKIES -H 'Content-Type: application/json' \
-  -d '{"Age (yrs)":25,"Blood Group":11,"Pulse rate(bpm)":72,"Hb(g/dl)":12.5,"Cycle length(days)":28,"Marraige Status (Yrs)":0,"I   beta-HCG(mIU/mL)":2,"II    beta-HCG(mIU/mL)":180,"FSH(mIU/mL)":5.7,"Waist:Hip Ratio":0.88,"TSH (mIU/L)":2,"PRL(ng/mL)":22,"Vit D3 (ng/mL)":20,"PRG(ng/mL)":0.5,"RBS(mg/dl)":100,"Follicle No. (L)":8,"Follicle No. (R)":8}'
+  -d '{"Age (yrs)":25,"Blood Group":11,"Pulse rate(bpm)":72,"Hb(g/dl)":12.5,"Cycle(R/I)":2,"Cycle length(days)":28,"Marraige Status (Yrs)":0,"I   beta-HCG(mIU/mL)":2,"II    beta-HCG(mIU/mL)":180,"FSH(mIU/mL)":5.7,"Waist:Hip Ratio":0.88,"TSH (mIU/L)":2,"PRL(ng/mL)":22,"Vit D3 (ng/mL)":20,"PRG(ng/mL)":0.5,"RBS(mg/dl)":100,"Follicle No. (L)":8,"Follicle No. (R)":8}'
 echo ""
 
 rm $COOKIES

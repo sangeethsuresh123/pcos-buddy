@@ -1,25 +1,46 @@
 import { useState } from 'react'
 import { api, storage, type RiskAssessment } from '../api'
 import { AlertIcon, CheckIcon } from '../components/icons'
-import { Badge, Button, Card, CardHeader, Field, Spinner, ToggleField } from '../components/ui'
+import { Badge, Button, Card, CardHeader, Field, SelectField, Spinner, ToggleField } from '../components/ui'
 
-type NumField = {
+type SelectOption = { value: string; label: string }
+
+type FormField = {
   key: string
   label: string
-  min: number
-  max: number
+  min?: number
+  max?: number
   step?: number
   unit?: string
   hint?: string
+  type?: 'number' | 'select'
+  options?: SelectOption[]
 }
 
-const GROUPS: { title: string; description: string; fields: NumField[] }[] = [
+const BLOOD_GROUP_OPTIONS: SelectOption[] = [
+  { value: 'A+', label: 'A+' },
+  { value: 'A-', label: 'A-' },
+  { value: 'B+', label: 'B+' },
+  { value: 'B-', label: 'B-' },
+  { value: 'O+', label: 'O+' },
+  { value: 'O-', label: 'O-' },
+  { value: 'AB+', label: 'AB+' },
+  { value: 'AB-', label: 'AB-' },
+]
+
+const CYCLE_RI_OPTIONS: SelectOption[] = [
+  { value: 'Regular', label: 'Regular (21–35 days)' },
+  { value: 'Irregular', label: 'Irregular (variable)' },
+  { value: 'Unknown', label: 'Unknown / not sure' },
+]
+
+const GROUPS: { title: string; description: string; fields: FormField[] }[] = [
   {
     title: 'About you',
     description: 'Basic vitals and history',
     fields: [
       { key: 'age', label: 'Age', min: 10, max: 60, unit: 'yrs' },
-      { key: 'blood_group', label: 'Blood group code', min: 1, max: 20, hint: 'As coded in your clinical record (1-20)' },
+      { key: 'blood_group', label: 'Blood group', type: 'select', options: BLOOD_GROUP_OPTIONS, hint: 'Select your blood type' },
       { key: 'pulse_rate', label: 'Pulse rate', min: 40, max: 150, unit: 'bpm' },
       { key: 'hb', label: 'Haemoglobin', min: 5, max: 20, step: 0.1, unit: 'g/dl' },
       { key: 'marriage_status', label: 'Marriage status', min: 0, max: 40, unit: 'yrs' },
@@ -29,7 +50,7 @@ const GROUPS: { title: string; description: string; fields: NumField[] }[] = [
     title: 'Menstrual cycle',
     description: 'Cycle pattern over recent months',
     fields: [
-      { key: 'cycle_ri', label: 'Cycle (R/I)', min: 0, max: 5, hint: 'Regular/irregular code from your record' },
+      { key: 'cycle_ri', label: 'Cycle regularity', type: 'select', options: CYCLE_RI_OPTIONS, hint: 'Regular = consistent 21–35 days, Irregular = variable length, Unknown = not sure' },
       { key: 'cycle_length', label: 'Cycle length', min: 1, max: 120, unit: 'days' },
     ],
   },
@@ -72,13 +93,13 @@ const BINARY: { key: string; label: string }[] = [
   { key: 'reg_exercise', label: 'Regular exercise' },
 ]
 
-const DEFAULTS: Record<string, number> = {
+const DEFAULTS: Record<string, number | string> = {
   age: 26,
-  blood_group: 11,
+  blood_group: 'A+',
   pulse_rate: 72,
   hb: 12.5,
   marriage_status: 0,
-  cycle_ri: 2,
+  cycle_ri: 'Regular',
   cycle_length: 30,
   i_beta_hcg: 2,
   ii_beta_hcg: 180,
@@ -99,16 +120,19 @@ const DEFAULTS: Record<string, number> = {
 }
 
 export default function Risk() {
-  const [values, setValues] = useState<Record<string, number>>({ ...DEFAULTS })
+  const [values, setValues] = useState<Record<string, number | string>>({ ...DEFAULTS })
   const [result, setResult] = useState<RiskAssessment | null>(storage.getLastAssessment())
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState<string | null>(null)
 
-  const set = (key: string, v: number) => setValues((prev) => ({ ...prev, [key]: v }))
+  const set = (key: string, v: number | string) => setValues((prev) => ({ ...prev, [key]: v }))
 
   const submit = async () => {
     setError(null)
-    const missing = Object.entries(values).filter(([, v]) => !Number.isFinite(v))
+    // Only validate numeric fields (skip select fields which are strings)
+    const numericKeys = GROUPS.flatMap(g => g.fields.filter(f => f.type !== 'select').map(f => f.key))
+    numericKeys.push(...BINARY.map(f => f.key))
+    const missing = numericKeys.filter(key => !Number.isFinite(values[key]))
     if (missing.length > 0) {
       setError('Please fill in every field before running the assessment.')
       return
@@ -176,35 +200,49 @@ export default function Risk() {
           void submit()
         }}
       >
-        {GROUPS.map((group) => (
-          <Card key={group.title}>
-            <CardHeader title={group.title} subtitle={group.description} />
-            <div className="field-grid">
-              {group.fields.map((f) => (
-                <Field
-                  key={f.key}
-                  label={f.label}
-                  unit={f.unit}
-                  hint={f.hint}
-                  min={f.min}
-                  max={f.max}
-                  step={f.step}
-                  value={values[f.key]}
-                  onChange={(v) => set(f.key, v)}
-                />
-              ))}
-            </div>
-          </Card>
-        ))}
+{GROUPS.map((group) => (
+            <Card key={group.title}>
+              <CardHeader title={group.title} subtitle={group.description} />
+              <div className="field-grid">
+                {group.fields.map((f) => {
+                  if (f.type === 'select') {
+                    return (
+                      <SelectField
+                        key={f.key}
+                        label={f.label}
+                        hint={f.hint}
+                        value={values[f.key] as string}
+                        options={f.options!}
+                        onChange={(v) => set(f.key, v)}
+                      />
+                    )
+                  }
+                  return (
+                    <Field
+                      key={f.key}
+                      label={f.label}
+                      unit={f.unit}
+                      hint={f.hint}
+                      min={f.min ?? 0}
+                      max={f.max ?? 1000}
+                      step={f.step ?? 1}
+                      value={values[f.key] as number}
+                      onChange={(v) => set(f.key, v)}
+                    />
+                  )
+                })}
+              </div>
+            </Card>
+          ))}
 
         <Card>
           <CardHeader title="Symptoms" subtitle="Select what applies to you today" />
           <div className="field-grid">
-            {BINARY.map((f) => (
+            { BINARY.map((f) => (
               <ToggleField
                 key={f.key}
                 label={f.label}
-                value={values[f.key]}
+                value={values[f.key] as number}
                 onChange={(v) => set(f.key, v)}
               />
             ))}
@@ -228,7 +266,7 @@ export default function Risk() {
       </form>
 
       <p className="disclaimer">
-        The score is produced by a Gradient Boosting model trained on clinical PCOS data and is
+        The score is produced by an MLP model trained on clinical PCOS data and is
         for screening support only.
       </p>
     </div>

@@ -1,10 +1,49 @@
 from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel, ConfigDict, Field
+from typing import Union
 
 from backend.auth.deps import get_current_user
 from backend.ml.predictor import get_predictor
 
 router = APIRouter(prefix="/api/ml", tags=["ml"])
+
+BLOOD_GROUP_MAP = {
+    "A+": 11, "A-": 12, "B+": 13, "B-": 14,
+    "O+": 15, "O-": 16, "AB+": 17, "AB-": 18,
+    "a+": 11, "a-": 12, "b+": 13, "b-": 14,
+    "o+": 15, "o-": 16, "ab+": 17, "ab-": 18,
+}
+
+CYCLE_RI_MAP = {
+    "Regular": 2, "Irregular": 4, "Unknown": 5,
+    "regular": 2, "irregular": 4, "unknown": 5,
+}
+
+
+def _convert_blood_group(value: Union[str, int, float]) -> int:
+    if isinstance(value, str):
+        key = value.strip()
+        if key in BLOOD_GROUP_MAP:
+            return BLOOD_GROUP_MAP[key]
+        # Try numeric string
+        try:
+            return int(key)
+        except ValueError:
+            raise ValueError(f"Invalid blood group: '{key}'. Valid options: {list(BLOOD_GROUP_MAP.keys())[:8]} or numeric code 11-18")
+    return int(value)
+
+
+def _convert_cycle_ri(value: Union[str, int, float]) -> int:
+    if isinstance(value, str):
+        key = value.strip()
+        if key in CYCLE_RI_MAP:
+            return CYCLE_RI_MAP[key]
+        # Try numeric string
+        try:
+            return int(key)
+        except ValueError:
+            raise ValueError(f"Invalid cycle regularity: '{key}'. Valid options: {list(CYCLE_RI_MAP.keys())[:3]} or numeric code 2/4/5")
+    return int(value)
 
 
 _PREDICTION_RANGES = {
@@ -44,10 +83,10 @@ class PredictionRequest(BaseModel):
     model_config = ConfigDict(populate_by_name=True)
 
     age: float = _feature_field(alias="Age (yrs)", ge=10, le=60)
-    blood_group: float = _feature_field(alias="Blood Group", ge=1, le=20)
+    blood_group: Union[str, float] = Field(..., alias="Blood Group")
     pulse_rate: float = _feature_field(alias="Pulse rate(bpm)", ge=40, le=150)
     hb: float = _feature_field(alias="Hb(g/dl)", ge=5, le=20)
-    cycle_ri: float = _feature_field(alias="Cycle(R/I)", ge=0, le=5, required=False)
+    cycle_ri: Union[str, float] = Field(..., alias="Cycle(R/I)")
     cycle_length: float = _feature_field(alias="Cycle length(days)", ge=1, le=120)
     marriage_status: float = _feature_field(alias="Marraige Status (Yrs)", ge=0, le=40)
     i_beta_hcg: float = _feature_field(alias="I   beta-HCG(mIU/mL)", ge=0, le=1000)
@@ -101,6 +140,8 @@ async def predict_pcos(
         )
 
     features = request.model_dump(by_alias=True)
+    features["Blood Group"] = _convert_blood_group(features["Blood Group"])
+    features["Cycle(R/I)"] = _convert_cycle_ri(features["Cycle(R/I)"])
     if use_symptoms:
         features = predictor.enrich_from_symptoms(user["id"], features)
     result = predictor.predict(features)

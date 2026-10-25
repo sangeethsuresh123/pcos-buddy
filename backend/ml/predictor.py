@@ -1,15 +1,32 @@
-import pickle
+"""
+PCOS Predictor - Clinical Deep Learning Ensemble from PCOS_Predictor project.
+Uses 2 Keras MLP models with LogitBoost ensemble weights (~91% accuracy).
+Self-contained: all model artifacts bundled in backend/ml/saved_pipeline/
+"""
+import sys
 from pathlib import Path
+
+# Add local ml directory to sys.path BEFORE ANY other imports
+# This is needed because cleaner.pkl contains pickled DataCleaner which imports from modules.*
+PROJECT_ROOT = Path(__file__).resolve().parents[2]
+LOCAL_ML = PROJECT_ROOT / "backend" / "ml"
+LOCAL_SAVED_PIPELINE = LOCAL_ML / "saved_pipeline"
+
+if str(LOCAL_ML) not in sys.path:
+    sys.path.insert(0, str(LOCAL_ML))
+
+import pickle
 from typing import Optional
 
 import numpy as np
-from sklearn.ensemble import GradientBoostingClassifier
-from sklearn.metrics import accuracy_score, classification_report, roc_auc_score
+import pandas as pd
+from tensorflow import keras
 
-from backend.ml.preprocess import FEATURE_COLUMNS, TARGET_COLUMN, load_dataframe
 from backend.symptoms import store as symptom_store
 
-PROJECT_ROOT = Path(__file__).resolve().parents[2]
+PCOS_PREDICTOR_PATH = LOCAL_SAVED_PIPELINE
+
+# Backward compatibility for tests
 MODEL_DIR = Path(__file__).parent / "models"
 MODEL_PATH = MODEL_DIR / "pcos_model.pkl"
 SCALER_PATH = MODEL_DIR / "pcos_scaler.pkl"
@@ -19,100 +36,101 @@ TEST_DATA_PATH = PROJECT_ROOT / "dataset" / "test.csv"
 
 
 class PCOSPredictor:
+    """Clinical PCOS Predictor using Keras ensemble from PCOS_Predictor project."""
+    
     def __init__(self):
+        self.cleaner = None
+        self.feature_names: list[str] = []
+        self.model_weights: list[float] = []
+        self.models: list[keras.Model] = []
+        self.is_loaded = False
+        
+        # Backward compatibility
         self.model = None
         self.scaler = None
-        self.feature_names: list[str] = []
-        self.is_loaded = False
 
     def load(self) -> bool:
-        if all(p.exists() for p in (MODEL_PATH, SCALER_PATH, FEATURES_PATH)):
-            with open(MODEL_PATH, "rb") as f:
-                self.model = pickle.load(f)
-            with open(SCALER_PATH, "rb") as f:
-                self.scaler = pickle.load(f)
-            with open(FEATURES_PATH, "rb") as f:
-                self.feature_names = pickle.load(f)
+        """Load the saved clinical pipeline."""
+        try:
+            # Load cleaner
+            with open(PCOS_PREDICTOR_PATH / "cleaner.pkl", "rb") as f:
+                self.cleaner = pickle.load(f)
+
+            # Load feature names
+            with open(PCOS_PREDICTOR_PATH / "selected_features.pkl", "rb") as f:
+                feat_data = pickle.load(f)
+                self.feature_names = feat_data['names']
+
+            # Load model weights
+            with open(PCOS_PREDICTOR_PATH / "model_weights.pkl", "rb") as f:
+                self.model_weights = pickle.load(f)
+
+            # Load Keras models
+            self.models = []
+            for i in range(len(self.model_weights)):
+                model_path = PCOS_PREDICTOR_PATH / f"Config_{i+1}.keras"
+                model = keras.models.load_model(model_path)
+                self.models.append(model)
+
             self.is_loaded = True
+            # Backward compat
+            self.model = self.models[0] if self.models else None
+            self.scaler = self.cleaner.scaler if self.cleaner else None
             return True
-        return False
+        except Exception as e:
+            print(f"Failed to load clinical predictor: {e}")
+            return False
 
     def save(self):
-        MODEL_DIR.mkdir(parents=True, exist_ok=True)
-        with open(MODEL_PATH, "wb") as f:
-            pickle.dump(self.model, f)
-        with open(SCALER_PATH, "wb") as f:
-            pickle.dump(self.scaler, f)
-        with open(FEATURES_PATH, "wb") as f:
-            pickle.dump(self.feature_names, f)
+        """Not needed - models are saved separately by PCOS_Predictor."""
+        pass
 
     def train(self) -> dict:
-        if not TRAIN_DATA_PATH.exists() or not TEST_DATA_PATH.exists():
-            raise FileNotFoundError(
-                f"Datasets not found. Expected {TRAIN_DATA_PATH} and {TEST_DATA_PATH}."
-                " Place the PCOS train.csv and test.csv in the dataset/ folder."
-            )
-
-        train_df = load_dataframe(str(TRAIN_DATA_PATH))
-        test_df = load_dataframe(str(TEST_DATA_PATH))
-
-        X_train = train_df[FEATURE_COLUMNS].values.astype(float)
-        y_train = train_df[TARGET_COLUMN].values.astype(int)
-        X_test = test_df[FEATURE_COLUMNS].values.astype(float)
-        y_test = test_df[TARGET_COLUMN].values.astype(int)
-
-        scaler = self._fit_scaler(X_train)
-
-        model = GradientBoostingClassifier(
-            n_estimators=200,
-            max_depth=5,
-            learning_rate=0.1,
-            random_state=42,
+        """Training is done in PCOS_Predictor project. Run save_pipeline.py there."""
+        raise NotImplementedError(
+            "Training is done in PCOS_Predictor project. "
+            "Run: cd ../PCOS_Predictor && python save_pipeline.py"
         )
-        model.fit(scaler.transform(X_train), y_train)
-
-        y_pred = model.predict(scaler.transform(X_test))
-        accuracy = accuracy_score(y_test, y_pred)
-        report = classification_report(y_test, y_pred, output_dict=True)
-        try:
-            auc = roc_auc_score(y_test, model.predict_proba(scaler.transform(X_test))[:, 1])
-        except ValueError:
-            auc = 0.0
-
-        self.model = model
-        self.scaler = scaler
-        self.feature_names = FEATURE_COLUMNS.copy()
-        self.save()
-        self.is_loaded = True
-
-        return {
-            "accuracy": round(accuracy, 4),
-            "precision": round(report["weighted avg"]["precision"], 4),
-            "recall": round(report["weighted avg"]["recall"], 4),
-            "f1_score": round(report["weighted avg"]["f1-score"], 4),
-            "roc_auc": round(auc, 4),
-            "n_training_samples": len(X_train),
-            "n_test_samples": len(X_test),
-            "feature_importance": dict(zip(
-                self.feature_names,
-                [round(float(v), 4) for v in model.feature_importances_],
-            )),
-        }
 
     def predict(self, features: dict) -> dict:
         if not self.is_loaded:
-            raise RuntimeError("Model not loaded. Train or load a model first.")
+            raise RuntimeError(
+                "Clinical model not loaded. Ensure PCOS_Predictor/saved_pipeline exists. "
+                "Run: cd ../PCOS_Predictor && python save_pipeline.py"
+            )
 
+        # Validate all required features are provided
+        missing = [fname for fname in self.feature_names if fname not in features]
+        if missing:
+            raise ValueError(
+                f"Missing required clinical features: {', '.join(missing)}. "
+                f"All {len(self.feature_names)} features must be provided. "
+                f"Use symptom enrichment (use_symptoms=true) for binary features, "
+                f"or provide realistic values for clinical features."
+            )
+
+        # Build input array in correct feature order
         feature_values = []
         for fname in self.feature_names:
-            val = features.get(fname, 0)
+            val = features[fname]  # Direct access - validation ensures it exists
             feature_values.append(float(val))
 
-        X = np.array(feature_values).reshape(1, -1)
-        X_scaled = self.scaler.transform(X)
+        X = pd.DataFrame([feature_values], columns=self.feature_names)
 
-        prediction = int(self.model.predict(X_scaled)[0])
-        probability = self.model.predict_proba(X_scaled)[0]
+        # Apply cleaning pipeline (impute, encode, scale)
+        X_clean = self.cleaner.transform_pipeline(X)
+        X_array = X_clean.values.astype(np.float32)
+
+        # Get predictions from each model
+        ensemble_proba = np.zeros((1, 2))  # binary classification
+        for model, weight in zip(self.models, self.model_weights):
+            model_proba = model.predict(X_array, verbose=0)
+            # Convert to 2-class probability format
+            proba_2d = np.column_stack([1 - model_proba.flatten(), model_proba.flatten()])
+            ensemble_proba += weight * proba_2d
+
+        probability = ensemble_proba[0]
+        prediction = int(probability[1] > 0.5)
 
         risk_level = "low"
         if probability[1] > 0.7:
@@ -126,6 +144,7 @@ class PCOSPredictor:
             "probability_pcos": round(float(probability[1]), 4),
             "probability_no_pcos": round(float(probability[0]), 4),
             "risk_level": risk_level,
+            "model_type": "Clinical DL Ensemble (PCOS_Predictor)",
             "recommendations": self._get_recommendations(risk_level, features),
         }
 
@@ -184,14 +203,6 @@ class PCOSPredictor:
             if key not in enriched or enriched[key] == 0:
                 enriched[key] = value
         return enriched
-
-    @staticmethod
-    def _fit_scaler(X_train: np.ndarray):
-        from sklearn.preprocessing import StandardScaler
-
-        scaler = StandardScaler()
-        scaler.fit(np.asarray(X_train, dtype=float))
-        return scaler
 
 
 _predictor: PCOSPredictor | None = None

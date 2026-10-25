@@ -208,7 +208,7 @@ export const api = {
 
   getMlFeaturesFromSymptoms: () => request<MlFeaturesFromSymptoms>('/api/symptoms/ml-features'),
 
-  predict: (features: Record<string, number>) =>
+  predict: (features: Record<string, number | string>) =>
     request<PredictionResult>('/api/ml/predict', {
       method: 'POST',
       body: JSON.stringify(features),
