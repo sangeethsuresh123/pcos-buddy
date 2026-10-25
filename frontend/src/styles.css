@@ -699,30 +699,6 @@ a {
   gap: 4px;
 }
 
-.gauge {
-  height: 12px;
-  background: var(--surface-2);
-  border-radius: 999px;
-  overflow: hidden;
-  margin: 10px 0 6px;
-}
-
-.gauge-fill {
-  height: 100%;
-  border-radius: 999px;
-  transition: width 0.6s ease;
-}
-
-.gauge-fill.tone-good {
-  background: linear-gradient(90deg, var(--good), #4ade80);
-}
-.gauge-fill.tone-warn {
-  background: linear-gradient(90deg, var(--warn), #fbbf24);
-}
-.gauge-fill.tone-bad {
-  background: linear-gradient(90deg, var(--bad), #f87171);
-}
-
 .result-diagnosis {
   font-weight: 650;
   margin-top: 6px;
@@ -1698,5 +1674,201 @@ a {
   .cycle-summary {
     gap: 8px;
     font-size: 12px;
+  }
+}
+
+/* Model Selector Styles */
+.model-selector {
+  display: flex;
+  gap: 8px;
+  margin-bottom: 24px;
+  padding: 4px;
+  background: var(--surface-2);
+  border-radius: 12px;
+  border: 1px solid var(--border);
+}
+
+.model-tab {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  padding: 16px 12px;
+  border-radius: 10px;
+  background: transparent;
+  border: none;
+  cursor: pointer;
+  transition: all 0.2s ease;
+  color: var(--text-muted);
+  font-weight: 500;
+}
+
+.model-tab:hover {
+  background: var(--surface-3);
+  color: var(--text);
+}
+
+.model-tab.active {
+  background: var(--primary);
+  color: white;
+  box-shadow: 0 2px 8px rgba(var(--primary-rgb), 0.3);
+}
+
+.model-tab svg {
+  flex-shrink: 0;
+}
+
+.model-desc {
+  font-size: 11px;
+  font-weight: 400;
+  opacity: 0.8;
+  text-align: center;
+}
+
+.model-tab.active .model-desc {
+  opacity: 0.9;
+}
+
+.model-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 12px;
+  padding: 6px 12px;
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  font-size: 12px;
+  color: var(--text-muted);
+  font-weight: 500;
+}
+
+.model-badge::before {
+  content: "";
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--primary);
+}
+
+.result-card {
+  margin-bottom: 24px;
+}
+
+.result-card .card-header {
+  margin-bottom: 16px;
+}
+
+.big-number {
+  font-size: 48px;
+  font-weight: 700;
+  color: var(--text);
+  line-height: 1.2;
+  margin-bottom: 8px;
+}
+
+.big-unit {
+  font-size: 16px;
+  font-weight: 400;
+  color: var(--text-muted);
+}
+
+.gauge {
+  height: 8px;
+  background: var(--surface-2);
+  border-radius: 4px;
+  overflow: hidden;
+  margin: 16px 0;
+}
+
+.gauge-fill {
+  height: 100%;
+  border-radius: 4px;
+  transition: width 0.5s ease;
+}
+
+.gauge-fill.tone-good { background: var(--success); }
+.gauge-fill.tone-warn { background: var(--warning); }
+.gauge-fill.tone-bad { background: var(--error); }
+
+.result-diagnosis {
+  font-size: 18px;
+  font-weight: 600;
+  margin-bottom: 16px;
+  padding: 12px;
+  border-radius: 8px;
+  text-align: center;
+}
+
+.result-diagnosis:has-text("Likely PCOS") { color: var(--error); background: rgba(var(--error-rgb), 0.1); }
+.result-diagnosis:has-text("Unlikely PCOS") { color: var(--success); background: rgba(var(--success-rgb), 0.1); }
+
+.recommendations {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+}
+
+.recommendations li {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 10px 12px;
+  background: var(--surface-2);
+  border-radius: 8px;
+  margin-bottom: 8px;
+  font-size: 14px;
+  line-height: 1.5;
+  color: var(--text);
+}
+
+.recommendations li svg {
+  flex-shrink: 0;
+  margin-top: 2px;
+  color: var(--success);
+}
+
+.disclaimer {
+  margin-top: 24px;
+  padding: 12px;
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  font-size: 12px;
+  color: var(--text-muted);
+  text-align: center;
+}
+
+@media (max-width: 599px) {
+  .model-selector {
+    flex-direction: column;
+  }
+  
+  .model-tab {
+    flex-direction: row;
+    justify-content: flex-start;
+    text-align: left;
+    padding: 12px 16px;
+  }
+  
+  .model-desc {
+    text-align: left;
+  }
+  
+  .model-tab svg {
+    margin-right: 12px;
+  }
+  
+  .big-number {
+    font-size: 36px;
+  }
+  
+  .model-tab .model-desc {
+    display: none;
+  }
+  
+  .model-tab.active .model-desc {
+    display: block;
   }
 }

@@ -192,3 +192,16 @@ export function SunIcon({ size = 22, className }: IconProps) {
     </svg>
   )
 }
+
+export function FlaskIcon({ size = 22, className }: IconProps) {
+  return (
+    <svg {...stroke(size, className)}>
+      <path d="M10 2v7.31" />
+      <path d="M14 2v7.31" />
+      <path d="M8.5 2h7" />
+      <path d="M7 9.31a5 5 0 0 0 10 0" />
+      <path d="M5 14.31a7 7 0 0 0 14 0" />
+      <path d="M3 18h18" />
+    </svg>
+  )
+}

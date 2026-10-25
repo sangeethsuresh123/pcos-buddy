@@ -37,6 +37,7 @@ def test_predict_returns_prediction(monkeypatch, sample_features):
                 "probability_pcos": 0.82,
                 "probability_no_pcos": 0.18,
                 "risk_level": "high",
+                "model_type": "Clinical DL Ensemble (PCOS_Predictor)",
                 "recommendations": ["Consult a gynecologist"],
             }
 
@@ -53,6 +54,7 @@ def test_predict_returns_prediction(monkeypatch, sample_features):
     assert body["diagnosis"] == "Likely PCOS"
     assert body["risk_level"] == "high"
     assert body["recommendations"] == ["Consult a gynecologist"]
+    assert body["model_type"] == "Clinical DL Ensemble (PCOS_Predictor)"
 
 
 def test_predict_rejects_missing_field(monkeypatch, sample_features):

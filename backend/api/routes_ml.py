@@ -4,6 +4,7 @@ from typing import Union
 
 from backend.auth.deps import get_current_user
 from backend.ml.predictor import get_predictor
+from backend.ml.home_predictor import get_home_predictor
 
 router = APIRouter(prefix="/api/ml", tags=["ml"])
 
@@ -114,6 +115,7 @@ class PredictionResponse(BaseModel):
     probability_no_pcos: float
     risk_level: str
     recommendations: list[str]
+    model_type: str
 
 
 class TrainResponse(BaseModel):
@@ -124,6 +126,51 @@ class TrainResponse(BaseModel):
     roc_auc: float
     n_training_samples: int
     n_test_samples: int
+
+
+class HomePredictionRequest(BaseModel):
+    model_config = ConfigDict(populate_by_name=True)
+
+    age: float = Field(..., alias="age", ge=10, le=60)
+    weight_kg: float = Field(..., alias="weight_kg", ge=30, le=150)
+    height_cm: float = Field(..., alias="height_cm", ge=120, le=200)
+    blood_group: Union[str, float] = Field(..., alias="blood_group")
+    period_freq_months: float = Field(..., alias="period_freq_months", ge=1, le=6)
+    weight_gain: float = Field(..., alias="weight_gain", ge=0, le=1)
+    hair_growth: float = Field(..., alias="hair_growth", ge=0, le=1)
+    skin_darkening: float = Field(..., alias="skin_darkening", ge=0, le=1)
+    hair_loss: float = Field(..., alias="hair_loss", ge=0, le=1)
+    acne: float = Field(..., alias="acne", ge=0, le=1)
+    fast_food: float = Field(..., alias="fast_food", ge=0, le=1)
+    exercise: float = Field(..., alias="exercise", ge=0, le=1)
+    mood_swings: float = Field(..., alias="mood_swings", ge=0, le=1)
+    periods_regular: float = Field(..., alias="periods_regular", ge=0, le=1)
+    period_length_days: float = Field(..., alias="period_length_days", ge=1, le=30)
+
+
+@router.post("/predict-home", response_model=PredictionResponse)
+async def predict_home_pcos(
+    request: HomePredictionRequest,
+    user: dict = Depends(get_current_user),
+):
+    """Predict PCOS using home-based questionnaire model.
+    
+    This model uses patient-reported symptoms and basic demographics
+    (15 features) instead of clinical lab values.
+    """
+    predictor = get_home_predictor()
+    if not predictor.is_loaded:
+        raise HTTPException(
+            status_code=400,
+            detail="Home model not trained. Run 'python train_home_model.py' first.",
+        )
+
+    features = request.model_dump(by_alias=True)
+    # Convert blood_group if string
+    if isinstance(features.get("blood_group"), str):
+        features["blood_group"] = _convert_blood_group(features["blood_group"])
+    result = predictor.predict(features)
+    return PredictionResponse(**result)
 
 
 @router.post("/predict", response_model=PredictionResponse)

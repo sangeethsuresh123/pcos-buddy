@@ -93,6 +93,7 @@ export type PredictionResult = {
   probability_no_pcos: number
   risk_level: 'low' | 'moderate' | 'high'
   recommendations: string[]
+  model_type?: string
 }
 
 export type ChatMessage = {
@@ -210,6 +211,12 @@ export const api = {
 
   predict: (features: Record<string, number | string>) =>
     request<PredictionResult>('/api/ml/predict', {
+      method: 'POST',
+      body: JSON.stringify(features),
+    }),
+
+  predictHome: (features: Record<string, number | string>) =>
+    request<PredictionResult>('/api/ml/predict-home', {
       method: 'POST',
       body: JSON.stringify(features),
     }),
