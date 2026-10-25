@@ -1,15 +1,17 @@
 # PCOS Patient Assistance Chatbot
 
-AI-powered chatbot for PCOS (Polycystic Ovary Syndrome) patients built with LangChain, OpenRouter, and FastAPI. Features RAG-based medical knowledge retrieval, machine learning-based risk prediction, symptom tracking with cycle analysis, and weight monitoring.
+AI-powered chatbot for PCOS (Polycystic Ovary Syndrome) patients built with LangChain, OpenRouter, and FastAPI. Features RAG-based medical knowledge retrieval, dual ML risk prediction (clinical DL ensemble + home-based questionnaire), symptom tracking with cycle analysis, and weight monitoring.
 
 ## Features
 
-- **RAG Knowledge Base**: Answers grounded in PCOS medical documents (ChromaDB vector store)
+- **RAG Knowledge Base**: Answers grounded in PCOS medical documents (ChromaDB vector store). New research papers can be added to `backend/knowledge/pcos_docs/` and indexed with `python setup_vectordb.py`
 - **Conversational Memory**: Remembers context within a session
-- **ML Risk Prediction**: Gradient Boosting model predicts PCOS likelihood from 23 clinical features
+- **Dual ML Risk Prediction**:
+  - **Clinical DL Ensemble** (~91% accuracy): 2 Keras MLP models with LogitBoost ensemble weights, uses 23 clinical/lab features
+  - **Home-based Questionnaire** (~81% accuracy): Gradient Boosting model using 15 patient-reported features (no lab tests needed)
 - **Symptom & Cycle Tracker**: Daily logging of 20+ symptoms (0-10 scale), period flow, cycle day, lifestyle factors. Automatic cycle analysis: average length, next period prediction, phase detection (menstrual/follicular/luteal), and symptom patterns per phase
 - **Weight Tracker**: Log weight, waist, hip measurements. Analytics: BMI, trends, milestones (5%/10% loss), WHtR, WHR, plateau detection
-- **Web UI**: React + Vite + Tailwind-like CSS (no framework). Pages: Home, Risk Check, Symptoms, Weight, Chat Assistant
+- **Web UI**: React + Vite + custom CSS (no framework). Pages: Home, Risk Check (dual model selector), Symptoms, Weight, Chat Assistant
 - **REST API**: Ready for mobile app integration
 - **Document Upload**: Add your own PDF/TXT/MD documents to the knowledge base
 - **Authentication**: Email/password + Google OAuth (cookie-based sessions)
@@ -23,16 +25,22 @@ chatbot/
 │   ├── config.py               # Settings (env vars)
 │   ├── chat/                   # LangChain chat chain, prompts, memory
 │   ├── rag/                    # Document loading, vector store, retrieval
-│   ├── ml/                     # PCOS prediction model (GradientBoosting)
+│   ├── ml/                     # PCOS prediction models
+│   │   ├── predictor.py        # Clinical DL Ensemble (Keras/TensorFlow)
+│   │   ├── home_predictor.py   # Home-based Gradient Boosting
+│   │   └── saved_pipeline/     # Clinical model artifacts (cleaner.pkl, models, weights)
 │   ├── symptoms/               # Symptom tracking + cycle analysis
 │   ├── weight/                 # Weight tracking + analytics
 │   ├── auth/                   # Auth (email/password, Google OAuth)
 │   ├── api/                    # REST API routes
 │   ├── knowledge/pcos_docs/    # Medical knowledge base (TXT/MD/PDF)
 │   └── chroma_db/              # Vector store (auto-created)
-├── train_model.py              # Train the ML prediction model
+├── train_model.py              # Train clinical ML prediction model
+├── train_home_model.py         # Train home-based questionnaire model
 ├── setup_vectordb.py           # Index documents into vector store
 ├── dataset/                    # PCOS train.csv + test.csv (ML training data)
+├── home-based-dataset/         # Home questionnaire dataset
+├── home-based-model/           # Home model artifacts (smote_model.pkl, scaler, features)
 ├── frontend/                   # React + TypeScript + Vite
 │   ├── src/
 │   │   ├── pages/              # Home, Risk, Symptoms, Weight, Chat, Login
@@ -72,7 +80,7 @@ cp .env.example .env
 # Edit .env → add your OpenRouter API key
 ```
 
-### 4. Optional: Index knowledge documents
+### 4. Index knowledge documents
 
 Add your PCOS medical PDFs/TXT/MD files to `backend/knowledge/pcos_docs/`, then:
 
@@ -82,13 +90,19 @@ python setup_vectordb.py
 
 Sample documents are already included.
 
-### 5. Train the ML prediction model
+### 5. Train ML prediction models
 
-Place `train.csv` and `test.csv` in the `dataset/` folder (all columns used except `PCOS (Y/N)` label), then:
-
+**Clinical model:**
 ```bash
 python train_model.py
 ```
+
+**Home-based model:**
+```bash
+python train_home_model.py
+```
+
+Pre-trained models are already included in `backend/ml/saved_pipeline/` and `home-based-model/`.
 
 ### 6. Run the servers
 
@@ -136,8 +150,9 @@ Open http://localhost:8000 in your browser (production build served by FastAPI) 
 - `DELETE /api/chat/sessions/{id}` — Delete a session
 
 ### ML Prediction
-- `POST /api/ml/predict` — Predict PCOS risk. Body uses exact CSV column names as keys (23 features). Optional `use_symptoms=true` (default) auto-fills binary features from latest symptom entry.
-- `POST /api/ml/train` — Train model on `dataset/train.csv`, evaluate on `dataset/test.csv`
+- `POST /api/ml/predict` — Clinical DL ensemble prediction. Body uses exact CSV column names as keys (23 features). Optional `use_symptoms=true` (default) auto-fills binary features from latest symptom entry.
+- `POST /api/ml/predict-home` — Home-based questionnaire prediction. 15 features (age, weight, height, blood group, cycle frequency, symptoms, lifestyle). Accepts blood group as string ("A+") or numeric code (11).
+- `POST /api/ml/train` — Train clinical model on `dataset/train.csv`, evaluate on `dataset/test.csv`
 
 ### Symptom Tracking
 - `GET /api/symptoms/entries` — List symptom entries (optional `?days=30`)
@@ -160,6 +175,34 @@ Open http://localhost:8000 in your browser (production build served by FastAPI) 
 - `POST /api/documents/upload` — Upload PDF/TXT/MD
 - `POST /api/documents/ingest` — Re-index knowledge directory
 - `DELETE /api/documents/clear` — Clear vector store
+
+## Risk Assessment Models
+
+### Clinical DL Ensemble
+- **Features**: 23 clinical/lab features (hormones, ultrasound, blood work, demographics)
+- **Architecture**: 2 Keras MLPs (Config_1: [64,64], Config_2: [96,96,96]) with LogitBoost ensemble
+- **Accuracy**: ~91%
+- **Input**: `POST /api/ml/predict` with 23 features (or 17 + symptom enrichment)
+- **Blood Group**: Dropdown (A+, A-, B+, B-, O+, O-, AB+, AB-) mapped to codes 11-18
+- **Cycle Regularity**: Dropdown (Regular=2, Irregular=4, Unknown=5)
+
+### Home-Based Questionnaire
+- **Features**: 15 patient-reported features (demographics, symptoms, lifestyle)
+- **Algorithm**: Gradient Boosting with SMOTE resampling
+- **Accuracy**: ~81% (SMOTE model)
+- **Input**: `POST /api/ml/predict-home` with 15 features
+- **Blood Group**: Dropdown (same 8 options) or numeric code
+- **Cycle Frequency**: Dropdown (1=monthly, 2-6=every N months)
+- **Binary Symptoms**: Yes/No dropdowns for weight gain, hair growth, skin darkening, hair loss, acne, mood swings, fast food, exercise
+
+### Symptom Enrichment
+When using clinical model with `use_symptoms=true` (default), the 6 binary features are auto-filled from the latest symptom log:
+- `bloating ≥ 5` → Weight gain
+- `hirsutism ≥ 4` → Hair growth
+- `skin_darkening ≥ 4` → Skin darkening
+- `hair_loss ≥ 4` → Hair loss
+- `exercise_minutes ≥ 150` → Regular exercise
+- `period_day > 1` → Irregular cycle
 
 ## Mobile App Integration
 
@@ -188,12 +231,15 @@ All settings via `.env`:
 ## Roadmap
 
 - [x] RAG-based chat with memory
-- [x] ML risk prediction (Gradient Boosting)
+- [x] Clinical DL ensemble risk prediction
+- [x] Home-based questionnaire risk prediction
+- [x] Dual model selector in Risk page
 - [x] Symptom tracking + cycle analysis
 - [x] Weight tracking + analytics
 - [x] Web UI (React + Vite)
 - [x] REST API for mobile
 - [x] User authentication
+- [x] Natural language responses
 - [ ] Web app framework (React/Next.js)
 - [ ] Mobile app (React Native/Flutter)
 - [ ] Conversation storage (database)

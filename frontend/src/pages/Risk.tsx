@@ -295,10 +295,12 @@ export default function Risk() {
             }
             action={<Badge tone={tone}>{result.risk_level} risk</Badge>}
           />
-          <p className="big-number">
-            {(result.probability_pcos * 100).toFixed(0)}
-            <span className="big-unit">% likelihood of PCOS</span>
-          </p>
+          {modelType === 'clinical' && (
+            <p className="big-number">
+              {(result.probability_pcos * 100).toFixed(0)}
+              <span className="big-unit">% likelihood of PCOS</span>
+            </p>
+          )}
           <p className="result-diagnosis">{result.diagnosis}</p>
           <p className="model-badge">Model: {result.model_type}</p>
           <ul className="recommendations">
