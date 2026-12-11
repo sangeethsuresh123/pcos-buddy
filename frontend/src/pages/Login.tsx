@@ -84,77 +84,84 @@ export default function Login() {
 
   return (
     <div className="auth-page">
-      <div className="auth-card">
-        <div className="brand auth-brand">
-          <span className="brand-mark">P</span>
-          <span className="brand-name">PCOS Care</span>
+      <div className="auth-wordmark" aria-label="PMOS Buddy">
+        <span>PMOS Buddy</span>
+        <img className="auth-heart" src="/heart-no-bg.png" alt="" aria-hidden="true" />
+      </div>
+
+      <div className="auth-layout">
+        <img
+          className="auth-character"
+          src="/woman-smiling-anime-no-bg.png"
+          alt=""
+          aria-hidden="true"
+        />
+        <img className="auth-arrow" src="/arrow-login-no-bg.png" alt="" aria-hidden="true" />
+
+        <div className="auth-card">
+          <h1 className="auth-title">{mode === 'login' ? 'Welcome back' : 'Create your account'}</h1>
+          <p className="auth-subtitle">Your assessments, weight logs and chats are private to your account.</p>
+
+          {googleLoginUrl && (
+            <>
+              <a className="btn btn-google auth-google" href={googleLoginUrl}>
+                <GoogleIcon />
+                Continue with Google
+              </a>
+              <div className="auth-divider">
+                <span>or</span>
+              </div>
+            </>
+          )}
+
+          <form className="auth-form" onSubmit={onSubmit}>
+            <label className="field">
+              <span className="field-label">Email</span>
+              <input
+                type="email"
+                autoComplete="email"
+                required
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
+              />
+            </label>
+            <label className="field">
+              <span className="field-label">Password</span>
+              <input
+                type="password"
+                autoComplete={mode === 'login' ? 'current-password' : 'new-password'}
+                required
+                minLength={8}
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+              />
+            </label>
+
+            {error && <p className="auth-error">{error}</p>}
+
+            <button className="btn btn-primary auth-submit" type="submit" disabled={busy}>
+              {busy ? 'Please wait…' : mode === 'login' ? 'Log in' : 'Sign up'}
+            </button>
+          </form>
+
+          <p className="auth-switch">
+            {mode === 'login' ? "Don't have an account? " : 'Already have an account? '}
+            <button
+              type="button"
+              className="link-button"
+              onClick={() => {
+                setMode(mode === 'login' ? 'register' : 'login')
+                setError(null)
+              }}
+            >
+              {mode === 'login' ? 'Create one' : 'Log in'}
+            </button>
+          </p>
+
+          <p className="sidebar-foot auth-foot">
+            Educational support only — always confirm diagnosis with a clinician.
+          </p>
         </div>
-        <h1 className="auth-title">
-          {mode === 'login' ? 'Welcome back' : 'Create your account'}
-        </h1>
-        <p className="auth-subtitle">
-          Your assessments, weight logs and chats are private to your account.
-        </p>
-
-        {googleLoginUrl && (
-          <>
-            <a className="btn btn-google auth-google" href={googleLoginUrl}>
-              <GoogleIcon />
-              Continue with Google
-            </a>
-            <div className="auth-divider">
-              <span>or</span>
-            </div>
-          </>
-        )}
-
-        <form className="auth-form" onSubmit={onSubmit}>
-          <label className="field">
-            <span className="field-label">Email</span>
-            <input
-              type="email"
-              autoComplete="email"
-              required
-              value={email}
-              onChange={(e) => setEmail(e.target.value)}
-            />
-          </label>
-          <label className="field">
-            <span className="field-label">Password</span>
-            <input
-              type="password"
-              autoComplete={mode === 'login' ? 'current-password' : 'new-password'}
-              required
-              minLength={8}
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
-            />
-          </label>
-
-          {error && <p className="auth-error">{error}</p>}
-
-          <button className="btn btn-primary auth-submit" type="submit" disabled={busy}>
-            {busy ? 'Please wait…' : mode === 'login' ? 'Log in' : 'Sign up'}
-          </button>
-        </form>
-
-        <p className="auth-switch">
-          {mode === 'login' ? "Don't have an account? " : 'Already have an account? '}
-          <button
-            type="button"
-            className="link-button"
-            onClick={() => {
-              setMode(mode === 'login' ? 'register' : 'login')
-              setError(null)
-            }}
-          >
-            {mode === 'login' ? 'Create one' : 'Log in'}
-          </button>
-        </p>
-
-        <p className="sidebar-foot auth-foot">
-          Educational support only — always confirm diagnosis with a clinician.
-        </p>
       </div>
     </div>
   )

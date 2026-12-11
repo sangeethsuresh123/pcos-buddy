@@ -701,12 +701,13 @@ class MLPEnsemble(BaseEstimator, ClassifierMixin):
 
     def save_models(self, filepath_prefix):
         """Save individual models"""
+        import os
         if not self.is_fitted:
             raise ValueError("Models must be trained before saving")
 
         for i, (model, config) in enumerate(zip(self.models, self.configurations)):
             model_name = config.get('name', f'model_{i}')
-            model_path = f"{filepath_prefix}\\{model_name}.keras"
+            model_path = os.path.join(filepath_prefix, f"{model_name}.keras")
             model.save(model_path)
             print(f"Saved {model_name} to {model_path}")
 
