@@ -16,9 +16,9 @@ export default defineConfig({
       registerType: 'autoUpdate',
       includeAssets: ['icon-192.png', 'icon-512.png'],
       manifest: {
-        name: 'PCOS Care Assistant',
-        short_name: 'PCOS Care',
-        description: 'PCOS risk assessment, weight tracking and an AI health assistant.',
+        name: 'PMOS Care Assistant',
+        short_name: 'PMOS Care',
+        description: 'PMOS risk assessment, weight tracking and an AI health assistant.',
         theme_color: '#4f46e5',
         background_color: '#ffffff',
         display: 'standalone',

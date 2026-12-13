@@ -63,43 +63,45 @@ function RequireAuth({ children }: { children: ReactNode }) {
 function Layout() {
   const { pathname } = useLocation()
   const { user, logout } = useAuth()
-  const title = TITLES[pathname] ?? 'PCOS Care'
+  const title = TITLES[pathname] ?? 'PMOS Care'
 
   return (
     <div className="app">
       <ScrollToTop />
-      <aside className="sidebar">
-        <div className="brand">
-          <BrandMark />
-          <span className="brand-name">PCOS Care</span>
-        </div>
-        <nav className="side-nav" aria-label="Primary">
-          {NAV.map(({ to, label, icon: Icon, end }) => (
-            <NavLink
-              key={to}
-              to={to}
-              end={end}
-              className={({ isActive }) => `nav-item${isActive ? ' active' : ''}`}
-            >
-              <Icon size={20} />
-              <span>{label}</span>
-            </NavLink>
-          ))}
-        </nav>
-        {user && (
-          <div className="sidebar-account">
-            <span className="account-email" title={user.email}>
-              {user.email}
-            </span>
-            <button className="btn btn-ghost logout-btn" onClick={() => void logout()}>
-              Log out
-            </button>
+      {pathname !== '/' && (
+        <aside className="sidebar">
+          <div className="brand">
+            <BrandMark />
+            <span className="brand-name">PMOS Care</span>
           </div>
-        )}
-        <p className="sidebar-foot">
-          Educational support only — always confirm diagnosis with a clinician.
-        </p>
-      </aside>
+          <nav className="side-nav" aria-label="Primary">
+            {NAV.map(({ to, label, icon: Icon, end }) => (
+              <NavLink
+                key={to}
+                to={to}
+                end={end}
+                className={({ isActive }) => `nav-item${isActive ? ' active' : ''}`}
+              >
+                <Icon size={20} />
+                <span>{label}</span>
+              </NavLink>
+            ))}
+          </nav>
+          {user && (
+            <div className="sidebar-account">
+              <span className="account-email" title={user.email}>
+                {user.email}
+              </span>
+              <button className="btn btn-ghost logout-btn" onClick={() => void logout()}>
+                Log out
+              </button>
+            </div>
+          )}
+          <p className="sidebar-foot">
+            Educational support only — always confirm diagnosis with a clinician.
+          </p>
+        </aside>
+      )}
 
       <div className="main">
         <header className="topbar">

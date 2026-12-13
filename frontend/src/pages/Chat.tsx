@@ -3,6 +3,7 @@ import { api } from '../api'
 import { AlertIcon, SendIcon } from '../components/icons'
 import Markdown from '../components/Markdown'
 import { Button, Card } from '../components/ui'
+import { replacePcosWithPmos } from '../text'
 
 type UiMessage = {
   role: 'user' | 'assistant'
@@ -11,9 +12,9 @@ type UiMessage = {
 }
 
 const SUGGESTIONS = [
-  'What is PCOS?',
-  'How can I lose weight with PCOS?',
-  'What tests are done for PCOS?',
+  'What is PMOS?',
+  'How can I lose weight with PMOS?',
+  'What tests are done for PMOS?',
   'Diet tips for insulin resistance',
 ]
 
@@ -93,7 +94,7 @@ export default function Chat() {
         <header className="chat-header">
           <div>
             <h2 className="card-title">Health assistant</h2>
-            <p className="card-subtitle">Answers grounded in your PCOS knowledge base</p>
+            <p className="card-subtitle">Answers grounded in your PMOS knowledge base</p>
           </div>
           {messages.length > 0 && (
             <Button variant="ghost" onClick={clear}>
@@ -105,7 +106,7 @@ export default function Chat() {
         <div className="chat-log">
           {messages.length === 0 && (
             <div className="chat-empty">
-              <p className="chat-empty-title">Ask anything about PCOS</p>
+              <p className="chat-empty-title">Ask anything about PMOS</p>
               <div className="suggestions">
                 {SUGGESTIONS.map((s) => (
                   <button key={s} className="suggestion" onClick={() => void send(s)}>
@@ -120,10 +121,12 @@ export default function Chat() {
             <div key={i} className={`bubble-row ${m.role}`}>
               <div className={`bubble ${m.role}`}>
                 <div className="bubble-text">
-                  <Markdown content={m.content} />
+                  <Markdown content={replacePcosWithPmos(m.content)} />
                 </div>
                 {m.role === 'assistant' && m.sources && m.sources.length > 0 && (
-                  <p className="bubble-sources">Sources: {m.sources.join(', ')}</p>
+                  <p className="bubble-sources">
+                    Sources: {m.sources.map(replacePcosWithPmos).join(', ')}
+                  </p>
                 )}
               </div>
             </div>

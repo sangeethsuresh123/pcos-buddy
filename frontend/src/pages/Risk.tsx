@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { api, storage, type RiskAssessment } from '../api'
 import { AlertIcon, CheckIcon, FlaskIcon, HomeIcon } from '../components/icons'
 import { Badge, Button, Card, CardHeader, Field, SelectField, Spinner, ToggleField } from '../components/ui'
+import { replacePcosWithPmos } from '../text'
 
 type SelectOption = { value: string; label: string }
 
@@ -298,16 +299,16 @@ export default function Risk() {
           {modelType === 'clinical' && (
             <p className="big-number">
               {(result.probability_pcos * 100).toFixed(0)}
-              <span className="big-unit">% likelihood of PCOS</span>
+              <span className="big-unit">% likelihood of PMOS</span>
             </p>
           )}
-          <p className="result-diagnosis">{result.diagnosis}</p>
+          <p className="result-diagnosis">{replacePcosWithPmos(result.diagnosis)}</p>
           <p className="model-badge">Model: {result.model_type}</p>
           <ul className="recommendations">
             {result.recommendations.map((rec) => (
               <li key={rec}>
                 <CheckIcon size={15} />
-                <span>{rec}</span>
+                <span>{replacePcosWithPmos(rec)}</span>
               </li>
             ))}
           </ul>
@@ -396,7 +397,7 @@ export default function Risk() {
       </form>
 
       <p className="disclaimer">
-        The score is produced by {modelType === 'clinical' ? 'an MLP ensemble' : 'a Gradient Boosting model'} trained on {modelType === 'clinical' ? 'clinical PCOS data' : 'home-based questionnaire data'} and is
+        The score is produced by {modelType === 'clinical' ? 'an MLP ensemble' : 'a Gradient Boosting model'} trained on {modelType === 'clinical' ? 'clinical PMOS data' : 'home-based questionnaire data'} and is
         for screening support only.
       </p>
     </div>

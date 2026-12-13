@@ -2,14 +2,24 @@ import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { api, storage, type Analytics } from '../api'
 import LineChart from '../components/LineChart'
-import { ArrowDownIcon, ArrowUpIcon, ChatIcon, PlusIcon, PulseIcon, SparkIcon, TrendIcon } from '../components/icons'
+import {
+  ArrowDownIcon,
+  ArrowUpIcon,
+  CalendarIcon,
+  ChatIcon,
+  HomeIcon,
+  PlusIcon,
+  PulseIcon,
+  TrendIcon,
+} from '../components/icons'
 import { Badge, Button, Card, CardHeader, Spinner } from '../components/ui'
+import { replacePcosWithPmos } from '../text'
 
 const TIPS = [
-  'A 150-minute weekly mix of aerobic and resistance exercise improves insulin sensitivity in PCOS.',
+  'A 150-minute weekly mix of aerobic and resistance exercise improves insulin sensitivity in PMOS.',
   'Local, low-glycemic foods (millets, oats, dal) steady blood sugar better than refined carbs.',
   'Irregular cycles are one of the clearest early signals — track them in a cycle diary.',
-  'Vitamin D deficiency is common in PCOS; ask your clinician to check your level.',
+  'Vitamin D deficiency is common in PMOS; ask your clinician to check your level.',
   'Poor sleep raises cravings and insulin resistance — aim for 7-8 hours nightly.',
   'Even 5-10% weight loss can restore ovulation and ease hormonal symptoms.',
   'Stress management (walks, breathing, therapy) lowers cortisol and helps cycle regularity.',
@@ -47,11 +57,11 @@ export default function Home() {
   const delta = analytics?.delta_30d_kg ?? null
 
   return (
-    <div className="page">
-      <Card className="hero">
+    <div className="page home-page">
+      <div className="home-greeting">
         <div>
           <p className="hero-greeting">{greeting()}</p>
-          <h2 className="hero-title">Your health, tracked</h2>
+          <h2 className="hero-title">Welcome back</h2>
           <p className="hero-sub">
             {new Date().toLocaleDateString(undefined, {
               weekday: 'long',
@@ -60,13 +70,12 @@ export default function Home() {
             })}
           </p>
         </div>
-        <SparkIcon size={40} className="hero-icon" />
-      </Card>
+      </div>
 
-      <div className="grid-2">
-        <Card>
+      <div className="home-summary-grid">
+        <Card className="home-summary-card">
           <CardHeader
-            title="PCOS risk"
+            title="PMOS risk"
             subtitle={
               assessment
                 ? `Assessed ${new Date(assessment.assessed_at).toLocaleDateString()}`
@@ -84,9 +93,9 @@ export default function Home() {
             <>
               <p className="big-number">
                 {(assessment.probability_pcos * 100).toFixed(0)}
-                <span className="big-unit">% PCOS likelihood</span>
+                <span className="big-unit">% PMOS likelihood</span>
               </p>
-              <p className="muted">{assessment.diagnosis}</p>
+              <p className="muted">{replacePcosWithPmos(assessment.diagnosis)}</p>
             </>
           ) : (
             <p className="muted">
@@ -101,7 +110,7 @@ export default function Home() {
           </Link>
         </Card>
 
-        <Card>
+        <Card className="home-summary-card">
           <CardHeader
             title="Weight"
             subtitle={
@@ -151,18 +160,27 @@ export default function Home() {
         </Card>
       </div>
 
-      <div className="quick-actions">
-        <Link to="/risk" className="quick-action">
+      <div className="navigation-wheel" aria-label="Main navigation">
+        <div className="navigation-wheel-ring" />
+        <Link to="/" className="wheel-item wheel-item-home">
+          <HomeIcon size={22} />
+          <span>Home</span>
+        </Link>
+        <Link to="/risk" className="wheel-item wheel-item-risk">
           <PulseIcon size={22} />
           <span>Risk check</span>
         </Link>
-        <Link to="/weight" className="quick-action">
-          <TrendIcon size={22} />
-          <span>Log weight</span>
+        <Link to="/symptoms" className="wheel-item wheel-item-symptoms">
+          <CalendarIcon size={22} />
+          <span>Symptoms</span>
         </Link>
-        <Link to="/chat" className="quick-action">
+        <Link to="/weight" className="wheel-item wheel-item-weight">
+          <TrendIcon size={22} />
+          <span>Weight</span>
+        </Link>
+        <Link to="/chat" className="wheel-item wheel-item-chat">
           <ChatIcon size={22} />
-          <span>Ask assistant</span>
+          <span>Assistant</span>
         </Link>
       </div>
 

@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>PCOS Health Assistant</title>
+    <title>PMOS Health Assistant</title>
     <style>
         * { margin: 0; padding: 0; box-sizing: border-box; }
         body {
@@ -252,9 +252,9 @@
 </head>
 <body>
     <header>
-        <h1>🌸 PCOS Health Assistant</h1>
+        <h1>🌸 PMOS Health Assistant</h1>
         <span>AI-powered support · Not a substitute for medical advice</span>
-        <button id="mlToggle">PCOS Risk Assessment</button>
+        <button id="mlToggle">PMOS Risk Assessment</button>
     </header>
 
     <div id="errorBanner" class="error-banner" style="display: none;"></div>
@@ -262,13 +262,13 @@
     <div id="chatContainer" class="chat-container"></div>
 
     <div class="input-container">
-        <input id="userInput" type="text" placeholder="Ask about PCOS symptoms, diet, treatment..." autocomplete="off">
+        <input id="userInput" type="text" placeholder="Ask about PMOS symptoms, diet, treatment..." autocomplete="off">
         <button id="sendButton">Send</button>
     </div>
 
     <div id="mlModal" class="ml-modal hidden">
         <div class="ml-card">
-            <h2>🌸 PCOS Risk Assessment</h2>
+            <h2>🌸 PMOS Risk Assessment</h2>
             <p class="ml-sub">Enter your latest health metrics for a screening estimate. This is not a medical diagnosis.</p>
             <div id="mlForm" class="ml-grid"></div>
             <div id="mlError" class="ml-err hidden"></div>
@@ -538,12 +538,12 @@
         function renderResult(data) {
             const riskClass = data.risk_level === 'high' ? 'high' : data.risk_level === 'moderate' ? 'moderate' : 'low';
             const pct = (data.probability_pcos * 100).toFixed(1);
-            mlResult.innerHTML = '<h3>' + data.diagnosis + '</h3>' +
+            mlResult.innerHTML = '<h3>' + data.diagnosis.replace(/pcos/gi, 'PMOS') + '</h3>' +
                 '<span class="ml-risk-pill ' + riskClass + '">' + data.risk_level.toUpperCase() + ' RISK</span>' +
                 '<div class="ml-prob-bar"><div style="width:' + pct + '%"></div></div>' +
-                '<div style="font-size:0.8rem;color:#666;margin-top:4px;">Probability of PCOS: ' + pct + '%</div>' +
+                '<div style="font-size:0.8rem;color:#666;margin-top:4px;">Probability of PMOS: ' + pct + '%</div>' +
                 '<div class="ml-rec"><strong>Recommendations:</strong><ul>' +
-                data.recommendations.map(r => '<li>' + r + '</li>').join('') +
+                data.recommendations.map(r => '<li>' + r.replace(/pcos/gi, 'PMOS') + '</li>').join('') +
                 '</ul></div>';
             mlResult.classList.remove('hidden');
         }
@@ -584,8 +584,8 @@
         mlClose.addEventListener('click', () => mlModal.classList.add('hidden'));
         mlSubmit.addEventListener('click', submitPrediction);
 
-        addMessage('Hello! I am your PCOS health assistant. I can help you with questions about symptoms, diet, exercise, treatments, and more. Please remember I am an AI and not a substitute for professional medical advice.', 'bot');
-        addMessage('Try asking: "What is PCOS?" or "What foods should I eat with PCOS?"', 'bot').classList.add('disclaimer');
+        addMessage('Hello! I am your PMOS health assistant. I can help you with questions about symptoms, diet, exercise, treatments, and more. Please remember I am an AI and not a substitute for professional medical advice.', 'bot');
+        addMessage('Try asking: "What is PMOS?" or "What foods should I eat with PMOS?"', 'bot').classList.add('disclaimer');
         userInput.focus();
     </script>
 </body>
